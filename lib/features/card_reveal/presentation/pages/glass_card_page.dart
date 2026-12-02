@@ -68,23 +68,37 @@ class _GlassCardPageState extends State<GlassCardPage> {
 
                   return Stack(
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _Header(
-                            total: cards.length,
-                            isDark: widget.isDark,
-                            onToggleTheme: widget.onToggleTheme,
-                          ),
-                          const SizedBox(height: 18),
-                          Expanded(child: _buildCarousel(cards)),
-                          const SizedBox(height: 18),
-                          _InfoPanel(
-                            cards: cards,
-                            page: _page,
-                            isDark: widget.isDark,
-                          ),
-                        ],
+                      LayoutBuilder(
+                        builder: (context, constraints) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _Header(
+                              total: cards.length,
+                              isDark: widget.isDark,
+                              onToggleTheme: widget.onToggleTheme,
+                            ),
+                            const SizedBox(height: 18),
+                            Expanded(child: _buildCarousel(cards)),
+                            const SizedBox(height: 18),
+                            // On short screens or with large system text the
+                            // panel could squeeze the carousel to nothing and
+                            // overflow the page. Cap it and let it scroll.
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight: constraints.maxHeight * 0.4,
+                              ),
+                              child: SingleChildScrollView(
+                                // Keep the panel's glow visible.
+                                clipBehavior: Clip.none,
+                                child: _InfoPanel(
+                                  cards: cards,
+                                  page: _page,
+                                  isDark: widget.isDark,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       Positioned.fill(
                         child: Row(
@@ -213,6 +227,8 @@ class _Header extends StatelessWidget {
             children: [
               Text(
                 "Glass Morph Gallery",
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: primary,
                   letterSpacing: 1.4,
@@ -222,6 +238,8 @@ class _Header extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 "Tap to explore, hold to flip.",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: secondary,
                   letterSpacing: 0.5,
@@ -328,13 +346,17 @@ class _InfoPanel extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    current.subtitle,
-                    style: TextStyle(
-                      color: primary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.1,
+                  Flexible(
+                    child: Text(
+                      current.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: primary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.1,
+                      ),
                     ),
                   ),
                 ],

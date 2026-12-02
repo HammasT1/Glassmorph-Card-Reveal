@@ -402,28 +402,38 @@ class _GlassMorphRevealCardState extends State<GlassMorphRevealCard>
                       ),
                     ),
                     const SizedBox(height: 10),
+                    // Chips shrink and fade out long words instead of
+                    // pushing past the panel on narrow cards. Space is
+                    // shared by tag length (+ padding), so chips that fit
+                    // are shown whole rather than split 50/50.
                     Row(
                       children: widget.cardData.tags.take(2).map((tag) {
-                        return Container(
-                          margin: const EdgeInsets.only(right: 8),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.10),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.18),
+                        return Flexible(
+                          flex: tag.length + 4,
+                          child: Container(
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
                             ),
-                          ),
-                          child: Text(
-                            tag.toUpperCase(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.5,
-                              letterSpacing: 1,
-                              fontWeight: FontWeight.w700,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.18),
+                              ),
+                            ),
+                            child: Text(
+                              tag.toUpperCase(),
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.fade,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                letterSpacing: 1,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         );
@@ -598,13 +608,17 @@ class _GlassMorphRevealCardState extends State<GlassMorphRevealCard>
                             size: 14,
                           ),
                           SizedBox(width: 6),
-                          Text(
-                            "TAP TO FLIP BACK",
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 1,
+                          Flexible(
+                            child: Text(
+                              "TAP TO FLIP BACK",
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 1,
+                              ),
                             ),
                           ),
                         ],
