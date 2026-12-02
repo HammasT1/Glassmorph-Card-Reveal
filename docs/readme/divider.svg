@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="10" viewBox="0 0 1280 10" role="presentation">
+<style>
+.run{animation:run 5s ease-in-out infinite}
+@keyframes run{from{transform:translateX(-300px)}to{transform:translateX(1280px)}}
+@media (prefers-reduced-motion: reduce){.run{animation:none;opacity:0}}
+</style>
+<defs>
+  <linearGradient id="d" x1="0" x2="1"><stop offset="0.00" stop-color="#7C83FD"/><stop offset="0.25" stop-color="#FF7AC7"/><stop offset="0.50" stop-color="#5BF4FF"/><stop offset="0.75" stop-color="#FFC857"/><stop offset="1.00" stop-color="#52D1DC"/></linearGradient>
+  <linearGradient id="h" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>
+    <stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <clipPath id="dc"><rect y="3" width="1280" height="4" rx="2"/></clipPath>
+</defs>
+<g clip-path="url(#dc)">
+  <rect y="3" width="1280" height="4" fill="url(#d)" opacity=".85"/>
+  <rect y="3" width="300" height="4" fill="url(#h)" class="run"/>
+</g>
+</svg>
