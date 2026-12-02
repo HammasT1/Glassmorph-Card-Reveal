@@ -1,0 +1,93 @@
+name: Build APK
+
+# Builds a release APK.
+# - Push a tag like v1.0.0  -> builds and publishes a GitHub Release with the APK.
+# - Run manually (Actions tab -> Build APK -> Run workflow) -> APK is attached
+#   to the run as a downloadable artifact.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to create the GitHub Release
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      # Same JDK the project uses locally (Gradle 8.14 needs JDK 17-24).
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      # Pinned to the Flutter version the project is developed with.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.5
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Fails on errors and warnings; existing deprecation notices are ignored.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      # Version name comes from the tag (v1.2.0 -> 1.2.0); manual runs use the
+      # version in pubspec.yaml. The build number always increases per run.
+      - name: Work out version
+        id: version
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            name="${GITHUB_REF_NAME#v}"
+          else
+            name="$(grep '^version:' pubspec.yaml | sed -E 's/version: *([^+]+).*/\1/')"
+          fi
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+          echo "Version ${name} (build ${GITHUB_RUN_NUMBER})"
+
+      - name: Build APK
+        run: >
+          flutter build apk --release
+          --build-name=${{ steps.version.outputs.name }}
+          --build-number=${{ github.run_number }}
+
+      - name: Rename APK
+        id: apk
+        run: |
+          file="glassmorph-card-reveal-${{ steps.version.outputs.name }}.apk"
+          mv build/app/outputs/flutter-apk/app-release.apk "$file"
+          echo "file=${file}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK as build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.file }}
+          path: ${{ steps.apk.outputs.file }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.apk.outputs.file }}
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
