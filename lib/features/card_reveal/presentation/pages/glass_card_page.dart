@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../../../core/theme/app_fonts.dart';
 import '../../domain/entities/card_entity.dart';
 import '../bloc/card_cubit.dart';
 import '../widgets/ambient_background.dart';
@@ -225,14 +226,21 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                "Glass Morph Gallery",
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: primary,
-                  letterSpacing: 1.4,
-                  fontWeight: FontWeight.w800,
+              // Always the same two lines, scaled down on narrow screens,
+              // so the wide display font never truncates the name.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  "Glass Morph\nGallery",
+                  maxLines: 2,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontFamily: AppFonts.display,
+                    color: primary,
+                    letterSpacing: 0.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),
@@ -260,6 +268,7 @@ class _Header extends StatelessWidget {
               Text(
                 "$total",
                 style: TextStyle(
+                  fontFamily: AppFonts.display,
                   color: primary,
                   fontSize: 18,
                   fontWeight: FontWeight.w800,

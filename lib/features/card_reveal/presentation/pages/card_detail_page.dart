@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../../../core/theme/app_fonts.dart';
 import '../../domain/entities/card_entity.dart';
 import '../widgets/card_hero_image.dart';
 import '../widgets/stagger_text.dart';
@@ -184,15 +185,22 @@ class _Header extends StatelessWidget {
                     .fadeIn(duration: 400.ms)
                     .slideX(begin: -0.15, end: 0, curve: Curves.easeOutCubic),
                 const SizedBox(height: 10),
-                StaggerText(
-                  card.title,
-                  delay: 320.ms,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 46,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 4,
-                    height: 1,
+                // Keeps the letters on one line, shrinking on narrow screens
+                // instead of wrapping single letters onto a new line.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: StaggerText(
+                    card.title,
+                    delay: 320.ms,
+                    style: const TextStyle(
+                      fontFamily: AppFonts.display,
+                      color: Colors.white,
+                      fontSize: 46,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 2,
+                      height: 1,
+                    ),
                   ),
                 ),
               ],

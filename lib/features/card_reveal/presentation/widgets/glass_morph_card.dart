@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_fonts.dart';
 import '../../domain/entities/card_entity.dart';
 import 'card_hero_image.dart';
 
@@ -366,14 +367,22 @@ class _GlassMorphRevealCardState extends State<GlassMorphRevealCard>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      widget.cardData.title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 3,
-                        height: 1.1,
+                    // Syne is wide: shrink long titles rather than breaking
+                    // a word across lines on narrow cards.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        widget.cardData.title,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontFamily: AppFonts.display,
+                          color: Colors.white,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.5,
+                          height: 1.1,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -507,15 +516,20 @@ class _GlassMorphRevealCardState extends State<GlassMorphRevealCard>
                       Icon(Icons.auto_awesome, color: accent, size: 24),
                       const SizedBox(width: 10),
                       Flexible(
-                        child: Text(
-                          widget.cardData.title,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 2,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            widget.cardData.title,
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontFamily: AppFonts.display,
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1,
+                            ),
                           ),
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],

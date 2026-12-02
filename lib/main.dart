@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'core/theme/app_fonts.dart';
 import 'features/card_reveal/data/repos/glass_card_repo_impl.dart';
 import 'features/card_reveal/presentation/bloc/card_cubit.dart';
 import 'features/card_reveal/presentation/pages/glass_card_page.dart';
 
 void main() {
+  AppFonts.registerLicenses();
   runApp(const MyApp());
 }
 
@@ -33,12 +35,14 @@ class _MyAppState extends State<MyApp> {
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,
+        fontFamily: AppFonts.body,
         colorSchemeSeed: const Color(0xFF7C83FD),
         scaffoldBackgroundColor: const Color(0xFFF7F8FB),
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
+        fontFamily: AppFonts.body,
         colorSchemeSeed: const Color(0xFF7C83FD),
         scaffoldBackgroundColor: Colors.black,
       ),
