@@ -1,3 +1,5 @@
+<a id="readme-top"></a>
+
 <div align="center">
 
 <img src="docs/readme/banner.svg" alt="Glass Morph Card Reveal — a glassmorphic Flutter card gallery" width="100%">
@@ -165,6 +167,10 @@ lib/
 
 **You need:** Flutter **3.47** (stable) · Android SDK · JDK **17–21** (Gradle 8.14 doesn't run on newer JDKs)
 
+<div align="center">
+<img src="docs/readme/terminal.svg" alt="Terminal: git clone, cd Glassmorph-Card-Reveal, flutter pub get, flutter run" width="100%">
+</div>
+
 ```bash
 git clone https://github.com/HammasT1/Glassmorph-Card-Reveal.git
 cd Glassmorph-Card-Reveal
@@ -189,6 +195,10 @@ flutter build apk --release
 
 **With GitHub Actions**: push a version tag and the [Build APK](.github/workflows/build-apk.yml) workflow builds the APK and publishes it as a GitHub Release:
 
+<div align="center">
+<img src="docs/readme/pipeline.svg" alt="Release pipeline: tag, push, GitHub Actions build, APK on GitHub Releases" width="100%">
+</div>
+
 ```bash
 git tag -a v1.1.0 -m "Glass Morph Card Reveal 1.1.0"
 git push origin v1.1.0
@@ -209,7 +219,10 @@ git push origin v1.1.0
 - **Syne** by Bonjour Monde and **Space Grotesk** by Florian Karsten, both under the [SIL Open Font License 1.1](https://openfontlicense.org) (licence files in [`assets/fonts`](assets/fonts))
 - Built with [Flutter](https://flutter.dev)
 
-<div align="center">
 <br>
-<sub>Made with Flutter by <a href="https://github.com/HammasT1">HammasT1</a></sub>
+
+<div align="center">
+<img src="docs/readme/footer.svg" alt="Thanks for stopping by" width="100%">
+
+<sub>Made with Flutter by <a href="https://github.com/HammasT1">HammasT1</a> &nbsp;·&nbsp; <a href="#readme-top">Back to top ↑</a></sub>
 </div>
