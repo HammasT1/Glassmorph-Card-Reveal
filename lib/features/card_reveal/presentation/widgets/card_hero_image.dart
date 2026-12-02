@@ -5,9 +5,20 @@ import '../../domain/entities/card_entity.dart';
 /// The card's photo, shared between the carousel card and the detail page so
 /// Flutter can fly it from one to the other when the detail page opens.
 class CardHeroImage extends StatelessWidget {
-  const CardHeroImage({super.key, required this.card});
+  const CardHeroImage({
+    super.key,
+    required this.card,
+    this.parallax = Offset.zero,
+    this.overscan = 1.0,
+  });
 
   final GlassCardEntity card;
+
+  /// How far to shift the photo inside its frame, for depth effects.
+  final Offset parallax;
+
+  /// Zoom applied to the photo so a [parallax] shift never shows its edges.
+  final double overscan;
 
   static Object tagFor(GlassCardEntity card) => 'card-image-${card.title}';
 
@@ -28,6 +39,19 @@ class CardHeroImage extends StatelessWidget {
   }
 
   Widget _image() {
+    final image = _photo();
+    if (parallax == Offset.zero && overscan == 1.0) return image;
+    // Shift inside the Hero's own bounds, so the open transition still
+    // starts from the card's exact frame.
+    return ClipRect(
+      child: Transform.translate(
+        offset: parallax,
+        child: Transform.scale(scale: overscan, child: image),
+      ),
+    );
+  }
+
+  Widget _photo() {
     final accent = Color(card.accentColor);
     return Stack(
       fit: StackFit.expand,

@@ -132,19 +132,15 @@ class _GlassMorphRevealCardState extends State<GlassMorphRevealCard>
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(30),
-                gradient: LinearGradient(
-                  colors: [
-                    accent.withOpacity(isHovered ? 0.55 : 0.25),
-                    Colors.white.withOpacity(0.05),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
                 boxShadow: [
                   BoxShadow(
-                    color: accent.withOpacity(isHovered ? 0.38 : 0.2),
-                    blurRadius: isHovered ? 38 : 22,
-                    spreadRadius: 2,
+                    color: accent.withValues(
+                      alpha: !widget.isFocused
+                          ? 0.12
+                          : (isHovered ? 0.45 : 0.32),
+                    ),
+                    blurRadius: isHovered ? 44 : 30,
+                    spreadRadius: -4,
                     offset: const Offset(0, 18),
                   ),
                 ],
@@ -167,13 +163,25 @@ class _GlassMorphRevealCardState extends State<GlassMorphRevealCard>
                             ..rotateX(rotationX)
                             ..rotateY(rotationY + angle)
                             ..translate(widget.depth * -18, translateY, 0),
-                          child: isBack
-                              ? Transform(
-                                  alignment: Alignment.center,
-                                  transform: Matrix4.rotationY(pi),
-                                  child: _buildCardBack(accent),
-                                )
-                              : _buildCardBody(accent),
+                          // Border is painted on the card itself so it tilts
+                          // and flips with it; the boundary stops its
+                          // per-frame repaint from redrawing the card.
+                          child: CustomPaint(
+                            foregroundPainter: _GlowBorderPainter(
+                              rotation: _sparkle,
+                              accent: accent,
+                              active: widget.isFocused,
+                            ),
+                            child: RepaintBoundary(
+                              child: isBack
+                                  ? Transform(
+                                      alignment: Alignment.center,
+                                      transform: Matrix4.rotationY(pi),
+                                      child: _buildCardBack(accent),
+                                    )
+                                  : _buildCardBody(accent),
+                            ),
+                          ),
                         );
                       },
                     ),
@@ -220,39 +228,52 @@ class _GlassMorphRevealCardState extends State<GlassMorphRevealCard>
   }
 
   Widget _buildCardBody(Color accent) {
+    // Layers move by different amounts as the card swipes or tilts: the
+    // photo drifts against the motion and the glass floats with it, which
+    // reads as depth. `depth` is 0 for the card in focus.
+    final depth = widget.depth.clamp(-1.0, 1.0);
+    final imageShift = Offset(-depth * 30 - tilt.dx * 16, -tilt.dy * 16);
+    final panelShift = Offset(depth * 14 + tilt.dx * 10, tilt.dy * 8);
+    final chipShift = Offset(depth * 8 + tilt.dx * 6, tilt.dy * 5);
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(26),
       child: Stack(
         children: [
-          Positioned.fill(child: CardHeroImage(card: widget.cardData)),
           Positioned.fill(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: isHovered ? 16 : 8,
-                sigmaY: isHovered ? 16 : 8,
-              ),
-              child: Container(color: Colors.transparent),
+            child: CardHeroImage(
+              card: widget.cardData,
+              parallax: imageShift,
+              overscan: 1.25,
             ),
           ),
+          // Shade the top and bottom so badges and panel text always read.
           Positioned.fill(
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 420),
-              opacity: isHovered ? 0.55 : 0.35,
-              child: DecoratedBox(
+              opacity: isHovered ? 1 : 0.85,
+              child: const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
                     colors: [
-                      Colors.black.withOpacity(0.08),
-                      Colors.black.withOpacity(0.6),
+                      Color(0x33000000),
+                      Color(0x00000000),
+                      Color(0x99000000),
                     ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+                    stops: [0, 0.45, 1],
                   ),
                 ),
               ),
             ),
           ),
+          // Bigger than the card so its sliding edge never shows as a band.
           Positioned.fill(
+            left: -40,
+            top: -40,
+            right: -40,
+            bottom: -40,
             child: AnimatedBuilder(
               animation: _sparkle,
               builder: (context, _) {
@@ -268,9 +289,9 @@ class _GlassMorphRevealCardState extends State<GlassMorphRevealCard>
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            Colors.white.withOpacity(0.0),
-                            Colors.white.withOpacity(0.25),
-                            Colors.white.withOpacity(0.0),
+                            Colors.white.withValues(alpha: 0.0),
+                            Colors.white.withValues(alpha: 0.25),
+                            Colors.white.withValues(alpha: 0.0),
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -285,130 +306,168 @@ class _GlassMorphRevealCardState extends State<GlassMorphRevealCard>
           Positioned(
             top: 14,
             right: 14,
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 300),
-              opacity: isHovered ? 1 : 0.7,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
+            child: Transform.translate(
+              offset: chipShift,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 300),
+                opacity: isHovered ? 1 : 0.85,
+                child: _frosted(
+                  radius: 12,
+                  blur: 10,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: accent,
+                          boxShadow: [
+                            BoxShadow(
+                              color: accent.withValues(alpha: 0.6),
+                              blurRadius: 12,
+                              spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Text(
+                        "ACTIVE",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white.withOpacity(0.18)),
-                ),
-                child: Row(
+              ),
+            ),
+          ),
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 12,
+            child: Transform.translate(
+              offset: panelShift,
+              child: _frosted(
+                radius: 20,
+                blur: isHovered ? 24 : 18,
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: accent,
-                        boxShadow: [
-                          BoxShadow(
-                            color: accent.withOpacity(0.6),
-                            blurRadius: 12,
-                            spreadRadius: 1,
-                          ),
-                        ],
+                    Text(
+                      widget.cardData.title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 3,
+                        height: 1.1,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    const Text(
-                      "ACTIVE",
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.cardData.subtitle,
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
+                        color: accent,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 1.1,
+                        letterSpacing: 1.6,
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    AnimatedOpacity(
+                      duration: const Duration(milliseconds: 320),
+                      opacity: isHovered ? 1 : 0.8,
+                      child: Text(
+                        widget.cardData.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          height: 1.35,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: widget.cardData.tags.take(2).map((tag) {
+                        return Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.18),
+                            ),
+                          ),
+                          child: Text(
+                            tag.toUpperCase(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              letterSpacing: 1,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        );
+                      }).toList(),
                     ),
                   ],
                 ),
               ),
             ),
           ),
-          Positioned(
-            left: 18,
-            right: 18,
-            bottom: 20,
-            child: AnimatedSlide(
-              offset: isHovered ? Offset.zero : const Offset(0, 0.1),
-              duration: const Duration(milliseconds: 380),
-              curve: Curves.easeOutCubic,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.cardData.title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 3,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    widget.cardData.subtitle,
-                    style: TextStyle(
-                      color: accent.withOpacity(0.9),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  AnimatedOpacity(
-                    duration: const Duration(milliseconds: 320),
-                    opacity: isHovered ? 1 : 0.7,
-                    child: Text(
-                      widget.cardData.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        height: 1.35,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: widget.cardData.tags.take(2).map((tag) {
-                      return Container(
-                        margin: const EdgeInsets.only(right: 8),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.08),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.14),
-                          ),
-                        ),
-                        child: Text(
-                          tag.toUpperCase(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10.5,
-                            letterSpacing: 1,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
+      ),
+    );
+  }
+
+  /// Frosted glass: blurs whatever is behind it, under a faint white sheen
+  /// and a hairline edge.
+  Widget _frosted({
+    required Widget child,
+    required double radius,
+    required double blur,
+    required EdgeInsets padding,
+  }) {
+    final shape = BorderRadius.circular(radius);
+    return ClipRRect(
+      borderRadius: shape,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            borderRadius: shape,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.18),
+                Colors.white.withValues(alpha: 0.05),
+              ],
+            ),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+          ),
+          child: child,
+        ),
       ),
     );
   }
@@ -599,4 +658,77 @@ class _ParticlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ParticlePainter oldDelegate) => true;
+}
+
+/// Two comets of light chasing around the edge of the focused card; side
+/// cards get a faint static outline instead.
+class _GlowBorderPainter extends CustomPainter {
+  _GlowBorderPainter({
+    required this.rotation,
+    required this.accent,
+    required this.active,
+  }) : super(repaint: active ? rotation : null);
+
+  /// 0..1, one full lap per cycle.
+  final Animation<double> rotation;
+  final Color accent;
+  final bool active;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      (Offset.zero & size).deflate(0.75),
+      const Radius.circular(26),
+    );
+
+    if (!active) {
+      canvas.drawRRect(
+        rrect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = Colors.white.withValues(alpha: 0.12),
+      );
+      return;
+    }
+
+    final clear = accent.withValues(alpha: 0);
+    final shader = SweepGradient(
+      colors: [
+        clear, accent, Colors.white, accent, clear, //
+        clear, accent, Colors.white, accent, clear,
+      ],
+      stops: const [0, 0.1, 0.15, 0.2, 0.3, 0.5, 0.6, 0.65, 0.7, 0.8],
+      transform: GradientRotation(rotation.value * 2 * pi),
+    ).createShader(Offset.zero & size);
+
+    // Soft halo, then a crisp line on top, then a faint full outline so the
+    // edge never disappears between the comets.
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..shader = shader
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+    );
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..shader = shader,
+    );
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = Colors.white.withValues(alpha: 0.10),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlowBorderPainter old) =>
+      old.accent != accent || old.active != active || old.rotation != rotation;
 }
