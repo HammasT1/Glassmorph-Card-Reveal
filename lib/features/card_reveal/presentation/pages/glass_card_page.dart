@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../domain/entities/card_entity.dart';
 import '../bloc/card_cubit.dart';
+import '../widgets/ambient_background.dart';
 import '../widgets/glass_morph_card.dart';
 
 class GlassCardPage extends StatefulWidget {
@@ -48,7 +49,15 @@ class _GlassCardPageState extends State<GlassCardPage> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
         children: [
-          _FloatingBackground(isDark: widget.isDark),
+          Positioned.fill(
+            child: BlocBuilder<CardCubit, List<GlassCardEntity>>(
+              builder: (context, cards) => AmbientBackground(
+                page: _page,
+                accents: [for (final card in cards) Color(card.accentColor)],
+                isDark: widget.isDark,
+              ),
+            ),
+          ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -495,114 +504,6 @@ class _NavArrowButtonState extends State<_NavArrowButton> {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FloatingBackground extends StatelessWidget {
-  final bool isDark;
-  const _FloatingBackground({required this.isDark});
-
-  @override
-  Widget build(BuildContext context) {
-    final dim = isDark ? 1.0 : 0.75;
-    return Stack(
-      children: [
-        _Blob(
-          left: -80,
-          top: -40,
-          size: 260,
-          color: const Color(0xFF7C83FD),
-          opacityFactor: dim,
-        ),
-        _Blob(
-          right: -90,
-          top: 120,
-          size: 230,
-          color: const Color(0xFFFF7AC7),
-          opacityFactor: dim,
-        ),
-        _Blob(
-          left: 60,
-          bottom: -120,
-          size: 260,
-          color: const Color(0xFF5BF4FF),
-          opacityFactor: dim,
-        ),
-      ],
-    );
-  }
-}
-
-class _Blob extends StatefulWidget {
-  final double? left;
-  final double? right;
-  final double? top;
-  final double? bottom;
-  final double size;
-  final Color color;
-  final double opacityFactor;
-  const _Blob({
-    this.left,
-    this.right,
-    this.top,
-    this.bottom,
-    required this.size,
-    required this.color,
-    this.opacityFactor = 1.0,
-  });
-
-  @override
-  State<_Blob> createState() => _BlobState();
-}
-
-class _BlobState extends State<_Blob> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 12),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final wobble = sin(_controller.value * 2 * pi) * 10;
-        return Positioned(
-          left: widget.left != null ? widget.left! + wobble : null,
-          right: widget.right != null ? widget.right! - wobble : null,
-          top: widget.top != null ? widget.top! - wobble : null,
-          bottom: widget.bottom != null ? widget.bottom! + wobble : null,
-          child: child!,
-        );
-      },
-      child: Container(
-        width: widget.size,
-        height: widget.size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: widget.color.withOpacity(0.22 * widget.opacityFactor),
-          boxShadow: [
-            BoxShadow(
-              color: widget.color.withOpacity(0.2 * widget.opacityFactor),
-              blurRadius: 80,
-              spreadRadius: 60,
-            ),
-          ],
         ),
       ),
     );
