@@ -7,6 +7,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../domain/entities/card_entity.dart';
 import '../bloc/card_cubit.dart';
 import '../widgets/ambient_background.dart';
+import 'card_detail_page.dart';
 import '../widgets/glass_morph_card.dart';
 
 class GlassCardPage extends StatefulWidget {
@@ -129,6 +130,21 @@ class _GlassCardPageState extends State<GlassCardPage> {
 
   Widget _buildLoader() => const Center(child: CircularProgressIndicator());
 
+  /// Tapping the card in focus opens it; tapping a side card brings it to
+  /// the centre first, so a stray tap never opens the wrong one.
+  void _onCardTap(List<GlassCardEntity> cards, int index) {
+    final current = (_pageController.page ?? 0).round();
+    if (index != current) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOutCubic,
+      );
+      return;
+    }
+    Navigator.of(context).push(CardDetailPage.route(cards[index]));
+  }
+
   Widget _buildCarousel(List<GlassCardEntity> cards) {
     return ValueListenableBuilder<double>(
       valueListenable: _page,
@@ -147,6 +163,7 @@ class _GlassCardPageState extends State<GlassCardPage> {
                         cardData: cards[index],
                         depth: delta,
                         isFocused: isFocused,
+                        onCardTap: () => _onCardTap(cards, index),
                       )
                       .animate(delay: Duration(milliseconds: 60 * index))
                       .fadeIn(
@@ -204,7 +221,7 @@ class _Header extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                "Swipe to reveal, tilt to feel.",
+                "Tap to explore, hold to flip.",
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: secondary,
                   letterSpacing: 0.5,

@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/card_entity.dart';
+import 'card_hero_image.dart';
 
 class GlassMorphRevealCard extends StatefulWidget {
   final GlassCardEntity cardData;
@@ -72,7 +73,15 @@ class _GlassMorphRevealCardState extends State<GlassMorphRevealCard>
     } else {
       _flipController.reverse();
     }
-    widget.onCardTap?.call();
+  }
+
+  /// Tap opens the card; on a flipped card it turns it face-up first.
+  void _handleTap() {
+    if (isFlipped) {
+      _handleFlip();
+    } else {
+      widget.onCardTap?.call();
+    }
   }
 
   void _handleDoubleTap() {
@@ -106,7 +115,8 @@ class _GlassMorphRevealCardState extends State<GlassMorphRevealCard>
               _updateTilt(event.localPosition, constraints.biggest),
           onExit: (_) => setState(() => tilt = Offset.zero),
           child: GestureDetector(
-            onTap: _handleFlip,
+            onTap: _handleTap,
+            onLongPress: _handleFlip,
             onDoubleTap: _handleDoubleTap,
             onTapDown: (_) => setState(() => isHovered = true),
             onTapUp: (_) => setState(() => isHovered = false),
@@ -214,20 +224,7 @@ class _GlassMorphRevealCardState extends State<GlassMorphRevealCard>
       borderRadius: BorderRadius.circular(26),
       child: Stack(
         children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                image: DecorationImage(
-                  image: NetworkImage(widget.cardData.imageUrl),
-                  fit: BoxFit.cover,
-                  colorFilter: ColorFilter.mode(
-                    Colors.black.withOpacity(0.2),
-                    BlendMode.multiply,
-                  ),
-                ),
-              ),
-            ),
-          ),
+          Positioned.fill(child: CardHeroImage(card: widget.cardData)),
           Positioned.fill(
             child: BackdropFilter(
               filter: ImageFilter.blur(
